@@ -1,5 +1,6 @@
 // The celebrations shown when the countdown reaches zero: one is picked at
-// random from the list that matches the boy/girl setting.
+// random from the list that matches the color setting (CELEBRATIONS, at the
+// bottom).
 //
 // Each celebration has an id and one or more effect layers that play
 // together. See effects.js for the effect types and their options.
@@ -13,7 +14,7 @@ function bg(name) {
   return { type: "background", name };
 }
 
-const BOY_ANIMATIONS = [
+const BLUE_ANIMATIONS = [
   celebration("fireworks", bg("night"), { type: "fireworks" }),
   celebration("confetti-blast", { type: "confetti" }),
   celebration("race-cars", { type: "race", icons: ["🏎️", "🚗", "🚙", "🏁"] }),
@@ -191,7 +192,7 @@ const BOY_ANIMATIONS = [
   }),
 ];
 
-const GIRL_ANIMATIONS = [
+const PINK_ANIMATIONS = [
   celebration("heart-burst", {
     type: "burst",
     icons: ["💖", "💕", "💗", "💓", "💝", "❤️"],
@@ -393,3 +394,13 @@ const GIRL_ANIMATIONS = [
     },
   ),
 ];
+
+const ALL_ANIMATIONS = [...BLUE_ANIMATIONS, ...PINK_ANIMATIONS];
+
+// Color setting -> celebrations to pick from. Red and green use all of them.
+const CELEBRATIONS = {
+  blue: BLUE_ANIMATIONS,
+  pink: PINK_ANIMATIONS,
+  red: ALL_ANIMATIONS,
+  green: ALL_ANIMATIONS,
+};

@@ -1,12 +1,14 @@
 // Calm background animations behind the countdown. Parents pick one in the
 // settings. Each one slowly shows how far the countdown is:
 //
-// - water:  the water level rises until the screen is full
-// - flower: a flower grows, gets leaves and opens up at the end
-// - sky:    the sun travels across the sky while clouds drift by
+// - water:   the water level rises until the screen is full
+// - flower:  a flower grows, gets leaves and opens up at the end
+// - sky:     the sun travels across the sky while clouds drift by
+// - night:   it gets dark, stars come out and the moon grows full
+// - balloon: a hot air balloon floats up from the ground
 //
-// They use soft, see-through white and green so they work on both the blue
-// and the pink theme and keep the numbers readable.
+// They use soft, see-through colors so they work on every color theme and
+// keep the numbers readable.
 
 const Ambient = (() => {
   const canvas = document.getElementById("ambient");
@@ -129,14 +131,14 @@ const Ambient = (() => {
           ctx.save();
           ctx.translate(at.x, at.y);
           ctx.rotate(side * (0.9 + Math.sin(t + i) * 0.08));
-          ctx.fillStyle = "rgba(95, 200, 120, 0.9)";
+          ctx.fillStyle = "rgba(40, 135, 70, 0.95)";
           ctx.beginPath();
           ctx.ellipse(0, -22 * size, 11 * size, 24 * size, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         });
 
-        ctx.strokeStyle = "rgba(80, 180, 100, 0.95)";
+        ctx.strokeStyle = "rgba(25, 110, 55, 0.95)";
         ctx.lineWidth = 7;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -153,7 +155,7 @@ const Ambient = (() => {
         for (let i = 0; i < 6; i++) {
           ctx.rotate(Math.PI / 3);
           ctx.fillStyle =
-            bloom > 0 ? "rgba(255, 255, 255, 0.92)" : "rgba(120, 210, 140, 0.95)";
+            bloom > 0 ? "rgba(255, 255, 255, 0.92)" : "rgba(40, 135, 70, 0.95)";
           ctx.beginPath();
           ctx.ellipse(0, -petal * 0.6, petal * 0.38, petal * 0.62, 0, 0, Math.PI * 2);
           ctx.fill();
@@ -210,6 +212,88 @@ const Ambient = (() => {
         ctx.fill();
       },
     },
+
+    night: {
+      init() {
+        const count = 60;
+        return {
+          stars: Array.from({ length: count }, (_, i) => ({
+            x: Math.random(),
+            y: rnd(0.02, 0.88),
+            size: rnd(1.2, 3),
+            speed: rnd(0.5, 1.1),
+            phase: rnd(0, Math.PI * 2),
+            // Comes out at this progress; a few are there from the start.
+            from: (i / count) * 1.05 - 0.12,
+          })),
+        };
+      },
+      draw(s, t, dt, p) {
+        // It slowly gets dark.
+        ctx.fillStyle = `rgba(12, 14, 60, ${0.12 + 0.5 * p})`;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "#fff";
+        for (const star of s.stars) {
+          const shown = clamp01((p - star.from) / 0.05);
+          if (shown <= 0) continue;
+          ctx.globalAlpha =
+            shown * (0.65 + 0.25 * Math.sin(t * star.speed + star.phase));
+          ctx.beginPath();
+          ctx.arc(star.x * W, star.y * H, star.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        drawMoon(W * 0.8, H * 0.25, Math.min(W, H) * 0.1, 0.12 + 0.88 * p);
+
+        ctx.fillStyle = "rgba(12, 14, 60, 0.25)";
+        ctx.beginPath();
+        ctx.ellipse(W * 0.25, H * 1.02, W * 0.6, H * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(W * 0.85, H * 1.02, W * 0.5, H * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+      },
+    },
+
+    balloon: {
+      init() {
+        return {
+          clouds: Array.from({ length: 5 }, (_, i) => ({
+            x: rnd(-0.2, 1.1),
+            y: 0.12 + i * 0.15 + rnd(-0.03, 0.03),
+            scale: rnd(0.5, 1),
+            speed: rnd(0.004, 0.01),
+          })),
+        };
+      },
+      draw(s, t, dt, p) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+        for (const c of s.clouds) {
+          c.x += c.speed * dt;
+          if (c.x > 1.3) c.x = -0.3;
+          drawCloud(c.x * W, c.y * H, c.scale);
+        }
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
+        ctx.beginPath();
+        ctx.ellipse(W * 0.2, H * 1.02, W * 0.6, H * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Floats up beside the numbers, from the hill to just
+        // below the buttons.
+        const r = Math.min(W, H) * 0.1;
+        const bottom = H * 0.92 - r * 2.3;
+        const top = r + H * 0.12;
+        drawBalloon(
+          W * 0.17 + Math.sin(t * 0.4) * r * 0.2,
+          bottom + (top - bottom) * p + Math.sin(t * 0.7) * 4,
+          r,
+          Math.sin(t * 0.5) * 0.04,
+        );
+      },
+    },
   };
 
   function newBubble(anywhere) {
@@ -255,6 +339,72 @@ const Ambient = (() => {
     ctx.fill();
   }
 
+  // Moon at (x, y). `lit` goes from 0 (new moon) to 1 (full moon).
+  function drawMoon(x, y, r, lit) {
+    const glow = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.4);
+    glow.addColorStop(0, `rgba(255, 246, 205, ${0.4 * lit})`);
+    glow.addColorStop(1, "rgba(255, 246, 205, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // The right edge, then back along the curved edge of the shadow.
+    ctx.fillStyle = "rgba(255, 246, 205, 0.95)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2);
+    ctx.ellipse(
+      x,
+      y,
+      Math.abs(1 - 2 * lit) * r,
+      r,
+      0,
+      Math.PI / 2,
+      -Math.PI / 2,
+      lit < 0.5,
+    );
+    ctx.fill();
+  }
+
+  // Hot air balloon with its center at (x, y) and radius r.
+  function drawBalloon(x, y, r, tilt) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    // Ropes and basket.
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.3, r * 1.2);
+    ctx.lineTo(-r * 0.2, r * 1.75);
+    ctx.moveTo(r * 0.3, r * 1.2);
+    ctx.lineTo(r * 0.2, r * 1.75);
+    ctx.stroke();
+    ctx.fillStyle = "#b9773f";
+    ctx.fillRect(-r * 0.25, r * 1.75, r * 0.5, r * 0.36);
+
+    // Envelope: round on top, narrowing to the ropes, with stripes.
+    const envelope = new Path2D();
+    envelope.arc(0, 0, r, Math.PI, 0);
+    envelope.bezierCurveTo(r, r * 0.6, r * 0.45, r * 0.9, r * 0.3, r * 1.25);
+    envelope.lineTo(-r * 0.3, r * 1.25);
+    envelope.bezierCurveTo(-r * 0.45, r * 0.9, -r, r * 0.6, -r, 0);
+    ctx.fillStyle = "#fff8e1";
+    ctx.fill(envelope);
+    ctx.clip(envelope);
+    ctx.fillStyle = "#ffc94d";
+    for (const stripe of [-0.8, 0, 0.8]) {
+      ctx.beginPath();
+      ctx.ellipse(stripe * r, r * 0.1, r * 0.2, r * 1.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // ---- Loop ----
 
   function frame(now) {
@@ -276,7 +426,7 @@ const Ambient = (() => {
   // ---- Public API ----
 
   return {
-    SCENE_NAMES: ["water", "flower", "sky", "none"],
+    SCENE_NAMES: ["water", "flower", "sky", "night", "balloon", "none"],
 
     // Show a scene by name, or "none" for no background animation.
     setScene(name) {

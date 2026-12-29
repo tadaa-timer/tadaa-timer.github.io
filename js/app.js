@@ -6,12 +6,12 @@ const timer = document.getElementById("timer");
 
 const STORAGE_KEYS = {
   duration: "tadaa-timer.duration",
-  kid: "tadaa-timer.kid",
+  color: "tadaa-timer.color",
   ambient: "tadaa-timer.ambient",
 };
 const DEFAULT_DURATION = 60;
 const MAX_DURATION = 999;
-const DEFAULT_KID = "boy";
+const DEFAULT_COLOR = "blue";
 const DEFAULT_AMBIENT = "water";
 
 function readSetting(key) {
@@ -38,14 +38,18 @@ function parseDuration(value) {
 
 let duration =
   parseDuration(readSetting(STORAGE_KEYS.duration)) ?? DEFAULT_DURATION;
-let kid = readSetting(STORAGE_KEYS.kid) === "girl" ? "girl" : DEFAULT_KID;
+let color = readSetting(STORAGE_KEYS.color);
+if (!Object.hasOwn(CELEBRATIONS, color)) {
+  // Before there were colors this was a boy/girl setting: girl was pink.
+  color = readSetting("tadaa-timer.kid") === "girl" ? "pink" : DEFAULT_COLOR;
+}
 let ambient = readSetting(STORAGE_KEYS.ambient);
 if (!Ambient.SCENE_NAMES.includes(ambient)) ambient = DEFAULT_AMBIENT;
 
-function applyKid() {
-  document.documentElement.classList.toggle("girl", kid === "girl");
+function applyColor() {
+  document.documentElement.dataset.color = color;
 }
-applyKid();
+applyColor();
 Ambient.setScene(ambient);
 timer.textContent = duration;
 
@@ -104,7 +108,7 @@ function celebrate(celebration) {
 
 function startRandomCelebration() {
   if (celebrationStarted) return;
-  celebrate(pick(kid === "girl" ? GIRL_ANIMATIONS : BOY_ANIMATIONS));
+  celebrate(pick(CELEBRATIONS[color]));
 }
 
 document.getElementById("startBtn").addEventListener("click", startCountdown);
@@ -115,18 +119,18 @@ document.getElementById("resetBtn").addEventListener("click", resetCountdown);
 const settingsBtn = document.getElementById("settingsBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const durationInput = document.getElementById("durationInput");
-const kidInputs = settingsPanel.querySelectorAll('input[name="kid"]');
+const colorInputs = settingsPanel.querySelectorAll('input[name="color"]');
 const ambientSelect = document.getElementById("ambientSelect");
 
 function openSettings() {
   durationInput.value = duration;
-  kidInputs.forEach((input) => (input.checked = input.value === kid));
+  colorInputs.forEach((input) => (input.checked = input.value === color));
   ambientSelect.value = ambient;
   settingsPanel.hidden = false;
   settingsBtn.setAttribute("aria-expanded", "true");
-  // Focus the first setting, the selected Boy/Girl option. (Not the
+  // Focus the first setting, the selected color. (Not the
   // seconds field: on phones that would pop up the keyboard.)
-  settingsPanel.querySelector('input[name="kid"]:checked').focus();
+  settingsPanel.querySelector('input[name="color"]:checked').focus();
 }
 
 function closeSettings() {
@@ -167,12 +171,12 @@ durationInput.addEventListener("change", () => {
   if (!countdown) resetCountdown();
 });
 
-kidInputs.forEach((input) =>
+colorInputs.forEach((input) =>
   input.addEventListener("change", () => {
     if (!input.checked) return;
-    kid = input.value;
-    writeSetting(STORAGE_KEYS.kid, kid);
-    applyKid();
+    color = input.value;
+    writeSetting(STORAGE_KEYS.color, color);
+    applyColor();
   }),
 );
 
@@ -186,9 +190,7 @@ ambientSelect.addEventListener("change", () => {
 
 const previewId = new URLSearchParams(location.search).get("play");
 if (previewId) {
-  const found = [...BOY_ANIMATIONS, ...GIRL_ANIMATIONS].find(
-    (c) => c.id === previewId,
-  );
+  const found = ALL_ANIMATIONS.find((c) => c.id === previewId);
   if (found) celebrate(found);
   else console.warn(`No celebration with id "${previewId}"`);
 }

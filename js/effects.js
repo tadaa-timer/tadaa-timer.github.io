@@ -80,6 +80,16 @@ function iconFor(o, i) {
   return o.sequence ? o.icons[i % o.icons.length] : pick(o.icons);
 }
 
+// Emojis drawn facing right. All others that have a front face left (or look
+// the same both ways).
+const FACES_RIGHT = new Set(["🐌", "✈️", "🛩️", "🛼", "🦑", "🧜‍♀️"]);
+
+// scaleX value that makes an emoji face the way it moves: -1 mirrors it.
+// Effects that travel sideways pass this to their keyframes as --flip.
+function flipFor(icon, toRight = true) {
+  return FACES_RIGHT.has(icon) === toRight ? 1 : -1;
+}
+
 function drawSparkle(x, y, r) {
   ctx.beginPath();
   ctx.moveTo(x, y - r);
@@ -270,11 +280,16 @@ const EFFECTS = {
     const c = { count: 14, dur: [1.4, 3.2], ...o };
     const spacing = 84 / c.count;
     for (let i = 0; i < c.count; i++) {
+      const icon = iconFor(c, i);
       spawn(
         "race",
-        iconFor(c, i),
+        icon,
         { animationDelay: `${rand(0, 1.7)}s` },
-        { lane: `${8 + i * spacing}vh`, dur: `${range(c.dur)}s` },
+        {
+          lane: `${8 + i * spacing}vh`,
+          dur: `${range(c.dur)}s`,
+          flip: flipFor(icon),
+        },
       );
     }
   },
@@ -283,11 +298,17 @@ const EFFECTS = {
   hop(o) {
     const c = { count: 11, ...o };
     for (let i = 0; i < c.count; i++) {
-      spawn("hop", iconFor(c, i), {
-        left: `${-25 - i * 9}vw`,
-        top: `${rand(22, 48)}vh`,
-        animationDelay: `${i * 0.25}s`,
-      });
+      const icon = iconFor(c, i);
+      spawn(
+        "hop",
+        icon,
+        {
+          left: `${-25 - i * 9}vw`,
+          top: `${rand(22, 48)}vh`,
+          animationDelay: `${i * 0.25}s`,
+        },
+        { flip: flipFor(icon) },
+      );
     }
   },
 
@@ -295,11 +316,17 @@ const EFFECTS = {
   loop(o) {
     const c = { count: 12, ...o };
     for (let i = 0; i < c.count; i++) {
-      spawn("loop", iconFor(c, i), {
-        left: `${-20 - i * 5}vw`,
-        top: `${rand(-5, 22)}vh`,
-        animationDelay: `${i * 0.22}s`,
-      });
+      const icon = iconFor(c, i);
+      spawn(
+        "loop",
+        icon,
+        {
+          left: `${-20 - i * 5}vw`,
+          top: `${rand(-5, 22)}vh`,
+          animationDelay: `${i * 0.22}s`,
+        },
+        { flip: flipFor(icon) },
+      );
     }
   },
 
@@ -307,15 +334,20 @@ const EFFECTS = {
   swim(o) {
     const c = { count: 28, ...o };
     for (let i = 0; i < c.count; i++) {
+      const icon = iconFor(c, i);
       spawn(
         "swim",
-        iconFor(c, i),
+        icon,
         {
           left: `${rand(-35, -8)}vw`,
           top: "0",
           animationDelay: `${rand(0, 1.8)}s`,
         },
-        { y: `${rand(8, 88)}vh`, dur: `${rand(2.5, 5)}s` },
+        {
+          y: `${rand(8, 88)}vh`,
+          dur: `${rand(2.5, 5)}s`,
+          flip: flipFor(icon),
+        },
       );
     }
   },
@@ -537,8 +569,7 @@ const EFFECTS = {
           {
             from: toRight ? "-110vw" : "110vw",
             to: toRight ? "110vw" : "-110vw",
-            // Emojis mostly face left, so mirror them when moving right.
-            flip: toRight ? -1 : 1,
+            flip: flipFor(icon, toRight),
             dur: `${dur}s`,
           },
         );

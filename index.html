@@ -46,9 +46,21 @@
     <div id="settingsPanel" role="dialog" aria-label="Settings" hidden>
       <h2>Settings</h2>
       <fieldset>
-        <legend>For a</legend>
-        <label><input type="radio" name="kid" value="boy" /> Boy</label>
-        <label><input type="radio" name="kid" value="girl" /> Girl</label>
+        <legend>Color</legend>
+        <div id="colorOptions">
+          <label style="--swatch: #1466d8"
+            ><input type="radio" name="color" value="blue" />Blue</label
+          >
+          <label style="--swatch: #e64c9b"
+            ><input type="radio" name="color" value="pink" />Pink</label
+          >
+          <label style="--swatch: #cf2230"
+            ><input type="radio" name="color" value="red" />Red</label
+          >
+          <label style="--swatch: #16834a"
+            ><input type="radio" name="color" value="green" />Green</label
+          >
+        </div>
       </fieldset>
       <label for="durationInput" class="settings-spaced">Seconds</label>
       <input
@@ -64,6 +76,8 @@
         <option value="water">🌊 Rising water</option>
         <option value="flower">🌷 Growing flower</option>
         <option value="sky">☀️ Sunny sky</option>
+        <option value="night">🌙 Moon and stars</option>
+        <option value="balloon">🎈 Hot air balloon</option>
         <option value="none">None</option>
       </select>
       <!-- Shown only in the installed app, which has no reload button. -->
