@@ -46,7 +46,8 @@ body {
   body,
   #scene,
   #fx,
-  #ambient {
+  #ambient,
+  #race {
     height: 100vh;
   }
 }
@@ -252,8 +253,9 @@ body {
 
 /* ---- Effect layers ---- */
 
-/* Calm background animation behind the timer (js/ambient.js) */
-#ambient {
+/* Background animation behind the timer (js/ambient.js, js/race.js) */
+#ambient,
+#race {
   position: fixed;
   inset: 0;
   z-index: 5;
@@ -265,6 +267,10 @@ body {
 
 #ambient.ambient-hidden {
   opacity: 0;
+}
+
+#race[hidden] {
+  display: none;
 }
 
 #fx {

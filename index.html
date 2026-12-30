@@ -78,6 +78,7 @@
         <option value="sky">☀️ Sunny sky</option>
         <option value="night">🌙 Moon and stars</option>
         <option value="balloon">🎈 Hot air balloon</option>
+        <option value="race">🏎️ Car race</option>
         <option value="none">None</option>
       </select>
       <!-- Shown only in the installed app, which has no reload button. -->
@@ -88,6 +89,7 @@
     </div>
 
     <canvas id="ambient" aria-hidden="true"></canvas>
+    <canvas id="race" aria-hidden="true" hidden></canvas>
     <div id="timer" aria-live="polite">60</div>
     <div id="scene"></div>
     <canvas id="fx"></canvas>
@@ -109,6 +111,7 @@
 
     <script src="js/pwa.js"></script>
     <script src="js/effects.js"></script>
+    <script src="js/race.js"></script>
     <script src="js/ambient.js"></script>
     <script src="js/animations.js"></script>
     <script src="js/app.js"></script>

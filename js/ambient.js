@@ -6,9 +6,10 @@
 // - sky:     the sun travels across the sky while clouds drift by
 // - night:   it gets dark, stars come out and the moon grows full
 // - balloon: a hot air balloon floats up from the ground
+// - race:    a 3D car race that ends at the finish line (see race.js)
 //
-// They use soft, see-through colors so they work on every color theme and
-// keep the numbers readable.
+// All but the race use soft, see-through colors so they work on every color
+// theme and keep the numbers readable.
 
 const Ambient = (() => {
   const canvas = document.getElementById("ambient");
@@ -296,6 +297,22 @@ const Ambient = (() => {
     },
   };
 
+  // Drawn by race.js on its own canvas. It stays visible at the end, so the
+  // car can celebrate too.
+  SCENES.race = {
+    staysVisible: true,
+    init: () => (Race.show() ? {} : null),
+    stop: () => Race.hide(),
+    draw(s, t, dt, p) {
+      const seconds = run ? run.seconds / (1 - run.from) : 1;
+      Race.draw(t, dt, run ? p : 0, {
+        running: Boolean(run),
+        seconds,
+        elapsed: run ? run.from * seconds + (t - run.startedAt / 1000) : 0,
+      });
+    },
+  };
+
   function newBubble(anywhere) {
     return {
       x: Math.random(),
@@ -426,16 +443,19 @@ const Ambient = (() => {
   // ---- Public API ----
 
   return {
-    SCENE_NAMES: ["water", "flower", "sky", "night", "balloon", "none"],
+    SCENE_NAMES: ["water", "flower", "sky", "night", "balloon", "race", "none"],
 
     // Show a scene by name, or "none" for no background animation.
     setScene(name) {
+      SCENES[sceneName]?.stop?.();
       sceneName = SCENES[name] ? name : "none";
       if (rafId) cancelAnimationFrame(rafId);
       rafId = null;
       ctx.clearRect(0, 0, W, H);
       if (sceneName === "none") return;
       state = SCENES[sceneName].init();
+      // The race needs WebGL2; show the sky on devices without it.
+      if (!state) return this.setScene("sky");
       lastFrame = 0;
       rafId = requestAnimationFrame(frame);
     },
@@ -453,7 +473,10 @@ const Ambient = (() => {
 
     // Fade out during a celebration, back in afterwards.
     setVisible(visible) {
-      canvas.classList.toggle("ambient-hidden", !visible);
+      canvas.classList.toggle(
+        "ambient-hidden",
+        !visible && !SCENES[sceneName]?.staysVisible,
+      );
     },
   };
 })();
